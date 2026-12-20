@@ -1,0 +1,50 @@
+name: "R Test Coverage Markdown"
+description: "Runs test coverage for an R package and creates SVG badge, Cobertura, and Markdown reports"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run coverage and create reports
+      env:
+        GITHUB_ACTION_PATH: ${{ github.action_path }}
+      run: |
+        source(file.path(Sys.getenv("GITHUB_ACTION_PATH"), "coverage_functions.r"))
+
+        cov <- covr::package_coverage(quiet = FALSE)
+        print(cov)
+
+        covr::to_cobertura(cov, filename = "cobertura.xml")
+        covr::badge(cov, file = "coverage.svg")
+
+        md <- report_markdown(cov, "coverage.md")
+
+        cat(
+          md,
+          file = Sys.getenv("GITHUB_STEP_SUMMARY"),
+          sep = "\n",
+          append = TRUE
+        )
+
+        doc <- xml2::read_xml("cobertura.xml")
+        root <- xml2::xml_root(doc)
+
+        rate <- as.numeric(xml2::xml_attr(root, "line-rate"))
+        covered <- xml2::xml_attr(root, "lines-covered")
+        valid <- xml2::xml_attr(root, "lines-valid")
+
+        if (is.na(rate) || is.na(covered) || is.na(valid)) {
+          stop("Could not read coverage attributes from cobertura.xml")
+        }
+
+        summary <- sprintf(
+          "### Coverage\n\n**Line coverage:** %.1f%% (%s of %s lines)\n",
+          100 * rate, covered, valid
+        )
+
+        cat(summary)
+        cat(
+          summary,
+          file = Sys.getenv("GITHUB_STEP_SUMMARY"),
+          append = TRUE
+        )
+      shell: Rscript {0}
