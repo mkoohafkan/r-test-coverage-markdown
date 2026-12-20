@@ -20,24 +20,27 @@ report_markdown <- function(
   x = covr::package_coverage(),
   file = file.path(tempdir(), "coverage-report.md")
 ) {
-  line_data <- covr::tally_coverage(x, by = "line")
 
-  filenames <- unique(
-    line_data$filename[!is.na(line_data$filename)]
-  )
-
-  annotated <- capture.output(
-    covr::annotate_coverage(x, context = Inf, max_lines = Inf, files = filenames)
-  )
-  annotated_text <- paste(annotated, collapse = "\n")
-
-file_ids <- markdown_header_ids(filenames)
+  # get package info
   package_info <- attr(x, "package")
   package_name <- if (!is.null(package_info)) {
     package_info$package
   } else {
     NULL
   }
+
+  line_data <- covr::tally_coverage(x, by = "line")
+
+  filenames <- unique(
+    line_data$filename[!is.na(line_data$filename)]
+  )
+  file_ids <- markdown_header_ids(filenames)
+
+  annotated_files = lapply(filenames, function(filename) {
+    covr::annotate_coverage(x, files = filename,
+      context = Inf, max_lines = Inf)
+  })
+  names(annotated_files) <- filenames
 
   percentage <- sprintf("%.2f%%", covr::percent_coverage(x))
   title <- if (is.null(package_name) || !nzchar(package_name)) {
@@ -50,7 +53,7 @@ file_ids <- markdown_header_ids(filenames)
     paste0("# ", title),
     "",
     markdown_file_summary(line_data, filenames, file_ids),
-    annotated_to_markdown(annotated_text)
+    do.call(c, mapply(annotated_to_markdown, annotated_files, names(annotated_files)))
   )
 
   dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
@@ -144,12 +147,13 @@ markdown_file_summary <- function(line_data, filenames, file_ids) {
 
 
 # Convert annotate_coverage() output to Markdown sections and tables.
-annotated_to_markdown <- function(x) {
-  rows <- strsplit(x, "\n", fixed = TRUE)[[1]]
-  out <- character()
+annotated_to_markdown <- function(rows, filename) {
+  out <- c("", paste0("## ", filename), "")
+
   table_open <- FALSE
 
   for (row in rows) {
+    if (identical(row, filename)) next
     # Require whitespace around annotation separators so source operators
     # such as || are not mistaken for separators.
     parts <- regmatches(
@@ -207,9 +211,8 @@ annotated_to_markdown <- function(x) {
         )
       )
     } else if (nzchar(trimws(row))) {
-      # Use each filename as a plain Markdown heading.
       table_open <- FALSE
-      out <- c(out, "", paste0("## ", row), "")
+      out <- c(out, "", row, "")
     }
   }
 
