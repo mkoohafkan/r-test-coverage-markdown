@@ -22,14 +22,16 @@ report_markdown <- function(
 ) {
   line_data <- covr::tally_coverage(x, by = "line")
 
+  filenames <- unique(
+    line_data$filename[!is.na(line_data$filename)]
+  )
+
   annotated <- capture.output(
-    covr::annotate_coverage(x, context = Inf, max_lines = Inf)
+    covr::annotate_coverage(x, context = Inf, max_lines = Inf, files = filenames)
   )
   annotated_text <- paste(annotated, collapse = "\n")
 
-  filenames <- annotated_filenames(annotated_text)
-  file_ids <- markdown_header_ids(filenames)
-
+file_ids <- markdown_header_ids(filenames)
   package_info <- attr(x, "package")
   package_name <- if (!is.null(package_info)) {
     package_info$package
@@ -59,19 +61,6 @@ report_markdown <- function(
   writeLines(lines, file)
 
   invisible(file)
-}
-
-
-# Extract filenames from annotate_coverage() output.
-annotated_filenames <- function(x) {
-  rows <- strsplit(x, "\n", fixed = TRUE)[[1]]
-
-  filenames <- rows[
-    nzchar(trimws(rows)) &
-      !grepl("^\\s*\\d+\\s+\\|", rows)
-  ]
-
-  unique(filenames)
 }
 
 
