@@ -1,7 +1,7 @@
 # R Package Coverage Reports in Markdown
 
 Generate a Markdown test-coverage report for an R package in GitHub Actions
-without relying on an external coverage service to publish the report.
+without without sending data to an external coverage service.
 
 The action runs the package’s tests with coverage enabled, creates a
 Markdown report and related coverage files, and adds a summary to the
@@ -39,9 +39,9 @@ jobs:
   test-coverage:
     runs-on: ubuntu-latest
 
-    # Add only the environment variables your package's tests need.
+    # Add any environment variables your package's tests need.
     env:
-      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      SOME_TOKEN: ${{ secrets.SOME_VARIABLE }}
 
     steps:
       - uses: actions/checkout@v6
@@ -91,3 +91,14 @@ The action generates the files but does not commit or publish them. Your workflo
 ```
 
 Publishing requires write permission to the repository’s contents. Grant that permission only to workflows that need it.
+
+```yaml
+jobs:
+  test-coverage:
+    permissions:
+      contents: write
+```
+
+## Examples
+
+Check out a complete workflow [here](https://raw.githubusercontent.com/mkoohafkan/cimir/refs/heads/master/.github/workflows/test-coverage.yaml).
