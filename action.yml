@@ -14,7 +14,7 @@ runs:
         print(cov)
 
         covr::to_cobertura(cov, filename = "cobertura.xml")
-        covr::badge(cov, file = "coverage.svg")
+        covr::badge(cov, label = label = "test coverage", file = "coverage.svg")
 
         md <- report_markdown(cov, "coverage.md")
 
